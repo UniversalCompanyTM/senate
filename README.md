@@ -97,7 +97,62 @@ to test the devil's advocate.
    full chain: case → observations → per-agent readings → critique rounds →
    chair motion → counterfactuals → votes.
 
-## The world-model & self-audit layer (answering "AI is bad at realism / simulation")
+## The expert layer: reasoning FROM THE WORLD FORWARD
+
+The deepest critique of current AI: it pattern-matches the *algebra* of a
+problem and answers backward from the expected result. A genuine expert — the
+Aristotle/Newton/Einstein move — first establishes the **ground state** of the
+system (the laws, the forces, the equilibria), reasons **forward** ("this is
+what would happen under these conditions"), identifies the **levers**
+("what would change it"), and attaches **evidence** so the claim is checkable.
+
+SENATE implements that move in two tiers:
+
+**Tier 1 — Domain experts** (`src/knowledge/`): pre-built, physics-grounded
+modules for the domains you named.
+
+| Domain | Module | What it encodes |
+|---|---|---|
+| Chemistry | `chemistry.js` | EDTA complexometry: the α_Y4- fraction at pH, the *conditional* stability constant, back-titration physics |
+| Physics | `physics.js` | Newtonian free-fall + collision: energy & momentum conservation, drag, restitution |
+| Biology | `biology.js` | Logistic population dynamics: carrying capacity, predation, equilibria |
+| Math | `math.js` | Taylor-series analysis: convergence, singularities, remainder bounds |
+
+Run the chemistry expert on the titration problem you posed:
+
+```bash
+node src/expert.js --demo
+```
+
+It opens with the **ground state** — *"At pH 10, only 35% of EDTA is in the
+free Y4- form; the conditional log K_f' = 16.05, so the reaction is
+quantitative"* — computes the evidence trail, gives **36.82% Zn**, and closes
+with the **expert's signature**: what would change it (pH collapsing α_Y, the
+copper-in-brass confound, pipetting error propagation).
+
+**Tier 2 — The generic engine** (`src/expertEngine.js`): the *same* criteria,
+domain-agnostic. You describe any system as a `Scenario` (variables + a
+response function + candidate branches + constraints) and the engine returns a
+ground-state reading, a forward trace, a **sensitivity analysis** (which
+variable is the high-lever), a **probability distribution** over the branches,
+and the evidence trail. This is what lets the criteria transfer to contexts
+you *didn't* name:
+
+```bash
+node src/crossdomain.js
+```
+
+applies the identical expert move to **business** (firm pricing, elasticity),
+**geography** (watershed flood discharge, the runoff coefficient as the
+lever), **history** (population after a mortality transition), and
+**technology** (energy efficiency & the Jevons rebound). The engine finds the
+high-lever variable in each — the runoff coefficient in geography, the demand
+elasticity in technology — and says so, with the evidence.
+
+To add a new domain, drop a module in `src/knowledge/`, register it in
+`src/knowledge/index.js`, and it joins the committee automatically. Or, for a
+quick custom context, write a `Scenario` and call `expertRead()` — no
+registration needed.
 
 The sharpest critique of modern AI systems: they *write and edit code without
 ever running it*, they *generate media that treats the world as fantasy*

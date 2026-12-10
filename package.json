@@ -8,7 +8,10 @@
     "demo": "node src/main.js",
     "demo:offline": "node src/main.js --offline",
     "mock-llm": "node src/mockllm.js",
-    "demo:live": "node src/mockllm.js & node src/main.js --live-mock"
+    "demo:live": "node src/mockllm.js & node src/main.js --live-mock",
+    "expert": "node src/expert.js --demo",
+    "expert:all": "node src/expert.js --demo; node src/crossdomain.js",
+    "domains": "node src/crossdomain.js"
   },
   "engines": { "node": ">=20" }
 }
