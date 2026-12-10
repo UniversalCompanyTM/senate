@@ -16,7 +16,14 @@ export function renderReport(c, observations, verdict, agentic = false) {
   L.push("");
   L.push("▌ CALIBRATED CONFIDENCE");
   L.push("-".repeat(72));
-  L.push(`  ${verdict.calibratedConfidence}  (derived from observed committee stability, not a model guess)`);
+  L.push(`  ${verdict.calibratedConfidence}  (gated by self-audit: chair said ${verdict._chair?.calibratedConfidence}, audit gate ${verdict._auditGated ? "LOWERED it" : "confirmed it"})`);
+  L.push("");
+  L.push("▌ SELF-AUDIT (the committee ran its own conclusions — it does not trust itself)");
+  L.push("-".repeat(72));
+  for (const a of verdict.audits ?? []) {
+    L.push(`  [${a.passed ? "PASS" : "FAIL"}] ${a.claim}`);
+    for (const f of a.findings) L.push(`       • ${f}`);
+  }
   L.push("");
   L.push("▌ COUNTERFACTUAL SENSITIVITY (how the decision moves when the world changes)");
   L.push("-".repeat(72));

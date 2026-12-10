@@ -6,6 +6,7 @@
 import { deterministicAgents } from "../agents/deterministic.js";
 import { patternSeekerAgent, rootCauseTracerAgent, chairAgent } from "../agents/llm.js";
 import { llmAvailable } from "../llm.js";
+import { selfAudit, sensorAuditSpecs } from "../agents/selfaudit.js";
 
 const AGENT_ORDER = ["PATTERN_SEEKER", "ROOT_CAUSE_TRACER", "STATISTICIAN", "SYMBOLIC_AUDIT", "MEMORY", "DEVIL_ADVOCATE"];
 
@@ -86,19 +87,51 @@ export async function deliberate(c, observations, opts = {}) {
   transcript.push({ speaker: "CHAIR", round: rounds + 1, kind: "motion", text: chair.motion, cites: ids });
   transcript.push({ speaker: "CHAIR", round: rounds + 1, kind: "vote", text: `Final votes: ${JSON.stringify(chair.votes)} — calibrated confidence ${chair.calibratedConfidence}` });
 
+  // ---- self-audit: the committee does NOT take its own conclusion at face value.
+  // Run the audit specs (execution checks, world-model constraints, possibility
+  // distributions, stress tests) and let the results gate the final confidence.
+  const audits = runSelfAudits(c, readings);
+  for (const a of audits) {
+    transcript.push({ speaker: "SELF_AUDIT", round: rounds + 2, kind: "note", text: `[${a.passed ? "PASS" : "FAIL"}] ${a.claim} — ${a.findings.join(" | ")}`, cites: ids });
+  }
+  const auditAllPass = audits.every(a => a.passed);
+  const avgAuditConf = audits.length ? audits.reduce((x, a) => x + a.confidence, 0) / audits.length : 1;
+  // the final confidence is the *weaker* of the chair's confidence and the audit gate
+  const gatedConfidence = Math.min(chair.calibratedConfidence, auditAllPass ? avgAuditConf : avgAuditConf * 0.5);
+
   // ---- build verdict with provenance -------------------------------------
   const provenance = buildProvenance(readings, observations);
   const verdict = {
     decision: chair.motion,
     narrative: buildNarrative(readings, chair, transcript),
-    calibratedConfidence: chair.calibratedConfidence,
+    calibratedConfidence: +gatedConfidence.toFixed(2),
     provenance,
     counterfactuals: chair.counterfactuals ?? {},
     transcript,
     readings,
+    audits,
     _chair: chair,
+    _auditGated: !auditAllPass || gatedConfidence < chair.calibratedConfidence,
   };
   return verdict;
+}
+
+/**
+ * Build the default audit spec set for the case and run it.
+ * @param {import('../types').Case} c
+ * @param {import('../types').AgentReading[]} readings
+ */
+function runSelfAudits(c, readings) {
+  const s = c.payload.series ?? {};
+  const last = (arr) => arr[arr.length - 1];
+  const first = (arr) => arr[0];
+  const delta = (k) => (s[k]?.length ? last(s[k]) - first(s[k]) : 0);
+  const specs = sensorAuditSpecs({
+    temp: last(s.temp) ?? 60,
+    pressure: last(s.pressure) ?? 100,
+    flow: last(s.flow) ?? 50,
+  });
+  return specs.map(sp => selfAudit({ ...sp, claim: sp.claim }));
 }
 
 /** Deterministic chair used when the LLM branch is off (offline or no key). */

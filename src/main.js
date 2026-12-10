@@ -9,6 +9,7 @@ import { deliberate } from "./protocol/deliberate.js";
 import { counterfactualSuite } from "./protocol/counterfactual.js";
 import { agenticDiagnose } from "./protocol/agentic.js";
 import { renderReport } from "./demo/render.js";
+import { runAll as crossDomain } from "./demo/crossdomain.js";
 import { llmAvailable } from "./llm.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -47,6 +48,10 @@ export async function main() {
 
   if (agentic) console.log(renderAgenticTrace(verdict.agentTrace));
 
+  // cross-domain self-audit showcase — the "AI is bad at realism / simulation" layer
+  const xd = crossDomain();
+  console.log(renderCrossDomain(xd));
+
   // machine-readable dump for inspection
   const outDir = path.join(here, "..", "out");
   fs.mkdirSync(outDir, { recursive: true });
@@ -67,6 +72,17 @@ function renderAgenticTrace(trace) {
       if (r.counterfactual) L.push(`             → ${r.counterfactual.label}: ${r.counterfactual.decision}, Δconf ${r.counterfactual.delta >= 0 ? "+" : ""}${r.counterfactual.delta}%`);
       if (r.logNote) L.push(`             → ${r.logNote}`);
     }
+  }
+  L.push("-".repeat(72));
+  return L.join("\n");
+}
+
+function renderCrossDomain(xd) {
+  const L = ["▌ CROSS-DOMAIN SELF-AUDIT (answering 'AI is bad at realism / simulation')", "-".repeat(72)];
+  for (const [domain, a] of Object.entries(xd)) {
+    L.push(`  ${domain.toUpperCase()} :: ${a.claim}`);
+    L.push(`    [${a.passed ? "PASS" : "FAIL"}] conf ${a.confidence}`);
+    for (const f of a.findings) L.push(`      • ${f}`);
   }
   L.push("-".repeat(72));
   return L.join("\n");

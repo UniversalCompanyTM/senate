@@ -96,3 +96,40 @@ to test the devil's advocate.
 3. **Provenance as a first-class artifact.** `out/verdict.json` carries the
    full chain: case → observations → per-agent readings → critique rounds →
    chair motion → counterfactuals → votes.
+
+## The world-model & self-audit layer (answering "AI is bad at realism / simulation")
+
+The sharpest critique of modern AI systems: they *write and edit code without
+ever running it*, they *generate media that treats the world as fantasy*
+(forgetting gravity, pressure, energy conservation), and they *can't make
+realistic voices*. SENATE answers this with a **world-model + self-audit**
+layer:
+
+- **`src/worldmodel.js`** — a compact physics & plausibility engine. It owns
+  *constraints* (energy non-creation, gravity direction, pressure/temp
+  bounds, audio formant ranges) and a *prior over possibility branches*.
+  `WorldModel.distribute()` turns a set of candidate worlds into a
+  probability distribution; `WorldModel.expected()` computes the
+  probability-weighted expectation instead of one guess.
+- **`src/verify.js`** — the "run it and see" harness. `verify()` executes a
+  candidate's *claimed* values and reports mismatches. `simulate()` explores
+  N random branches through a transition and reports the most-likely outcome
+  + distribution. `stressTest()` re-runs a check N times to measure
+  reproducibility.
+- **`src/agents/selfaudit.js`** — the committee *does not trust itself*.
+  Before the final verdict is accepted, every major claim is run through an
+  audit spec: execution check, world-model check, possibility distribution,
+  and optional stress test. The final confidence is **gated** by the audit —
+  if the audit fails, the confidence is *lowered*, not the model's raw guess.
+- **`src/demo/crossdomain.js`** — showcases the same engine across three
+  domains where AI is known to be weak:
+  - **audio** — checks a "realistic voice" candidate against f0 / formant /
+    syllable-rate constraints,
+  - **physics** — checks a simulated free-fall against energy conservation
+    and gravity direction,
+  - **code** — checks a generated patch against the test suite the author
+    *claims* it satisfies (by actually running the check).
+
+The demo intentionally *fails* the physics audit (energy not conserved) to
+show the world-model catching a "fantasy world" — and *passes* the audio and
+code audits to show the same engine validating realistic artifacts.
