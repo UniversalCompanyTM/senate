@@ -1,13 +1,13 @@
 // Senate — render the Verdict as a human-readable "diagnostic report."
 // This is the artifact a human operator actually reads. It is fully provenanced.
 
-export function renderReport(c, observations, verdict) {
+export function renderReport(c, observations, verdict, agentic = false) {
   const L = [];
   L.push("=".repeat(72));
   L.push("  SENATE  —  COMMITTEE DIAGNOSTIC REPORT");
   L.push("=".repeat(72));
   L.push(`CASE   : ${c.id} — ${c.label}`);
-  L.push(`MODE   : ${verdict._chair?._offline ? "DETERMINISTIC (offline / LLM unavailable)" : "FULL (LLM committee)"}`);
+  L.push(`MODE   : ${verdict._chair?._offline ? "DETERMINISTIC (offline / LLM unavailable)" : "FULL (LLM committee)"}${agentic ? " + AGENTIC RESEARCH LOOP" : ""}`);
   L.push(`EVID.  : ${observations.length} observations across ${new Set(observations.map(o => o.channel)).size} channels`);
   L.push("");
   L.push("▌ DECISION");

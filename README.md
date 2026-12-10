@@ -47,9 +47,11 @@ argue instead of parrot.
 ## Run it
 
 ```bash
-node src/main.js --offline      # deterministic committee, no model calls
-node src/mockllm.js            # start local mock LLM (OpenAI-compatible)
-node src/main.js --live-mock   # full committee against the mock LLM
+node src/main.js --offline           # deterministic committee, no model calls
+node src/main.js --offline --agentic # + the research loop: agent plans & runs its own experiments
+node src/mockllm.js                 # start local mock LLM (OpenAI-compatible)
+node src/main.js --live-mock         # full committee against the mock LLM
+node src/main.js --live-mock --agentic
 ```
 
 For a real model:
@@ -58,8 +60,24 @@ For a real model:
 export OPENAI_API_KEY=...       # any OpenAI-compatible endpoint
 export OPENAI_BASE_URL=...      # optional
 export OPENAI_MODEL=...        # optional
-node src/main.js
+node src/main.js --agentic
 ```
+
+### The agentic research loop
+
+`--agentic` turns the committee into a **research agent**. Given a question, a
+*planner* (LLM when available, heuristic otherwise) looks at the current
+evidence and decides either **stop** or **run an experiment**. Experiments are
+typed:
+
+- `reprobe` — re-examine a specific signal and emit a fresh observation
+- `counterfactual` — simulate a perturbation and measure the decision delta
+- `log-window` — scan for operator actions to test the benign/noise case
+- `topology-expand` — widen the causal neighborhood around a suspect node
+
+The loop runs until the planner is confident, the budget is spent, or the
+devil's-advocate strength decays below threshold. The whole trace is rendered
+in the report and serialized in `out/verdict.json` as `verdict.agentTrace`.
 
 The demo case (`src/demo/case.js`) is a simulated reactor thermal excursion
 with a *hidden truth* — coolant pump cavitation. The agents must discover it

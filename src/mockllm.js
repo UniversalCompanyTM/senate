@@ -18,6 +18,18 @@ function mockCompletion(reqBody) {
   const user = reqBody?.messages?.find(m => m.role === "user")?.content ?? "";
   const evidence = (user.match(/ALLOWED EVIDENCE IDS: (.*)/)?.[1] ?? "").split(",").filter(Boolean);
 
+  if (sys.includes("research planner")) {
+    return JSON.stringify({
+      done: false,
+      confidence: 0.7,
+      rationale: "devil's-advocate still strong and net stance weak — two more experiments before the committee convenes",
+      requests: [
+        { kind: "log-window", target: "operator-actions", why: "test the benign/noise case: are there operator actions that explain the transient?" },
+        { kind: "counterfactual", target: "if_vibration_removed", why: "stress the mechanical cause: if vibration disappears, does the pump hypothesis break?" },
+      ],
+    });
+  }
+
   if (sys.includes("CHAIR")) {
     return JSON.stringify({
       motion: "The committee confirms a genuine thermal excursion. The leading root cause is the upstream pump: vibration signature and thermal coupling agree, while the early supply-side pressure dip self-recovered and does not explain the sustained temperature climb. Open a targeted mechanical intervention on the pump; the supply dip is a red herring.",
