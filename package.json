@@ -1,0 +1,14 @@
+{
+  "name": "senate",
+  "version": "1.0.0",
+  "description": "SENATE — a synthetic ensemble of neuro-symbolic agents that debate, counterfact, and prove a diagnosis over multi-modal incident data.",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "demo": "node src/main.js",
+    "demo:offline": "node src/main.js --offline",
+    "mock-llm": "node src/mockllm.js",
+    "demo:live": "node src/mockllm.js & node src/main.js --live-mock"
+  },
+  "engines": { "node": ">=20" }
+}
