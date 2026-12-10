@@ -14,16 +14,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export async function main() {
   const offline = process.argv.includes("--offline");
-  const agentic = process.argv.includes("--agentic");
-  const expert = process.argv.includes("--expert");
-  const calibrate = process.argv.includes("--calibrate");
+  let agentic = process.argv.includes("--agentic");
+  let expert = process.argv.includes("--expert");
+  let calibrate = process.argv.includes("--calibrate");
+  const all = process.argv.includes("--all");
+  // --all runs every layer at once
+  if (all) { agentic = true; expert = true; calibrate = true; }
   const c = buildCase();
   const question =
     "What is the root cause of the temperature excursion on reactor block B, and can the early supply-side pressure dip explain it?";
 
   console.log("SENATE :: convening committee on", c.label, "\n");
   console.log("  LLM agents:", llmAvailable() && !offline ? "ENABLED (live model)" : "OFFLINE (deterministic fallback)");
-  console.log("  Mode:", [agentic && "AGENTIC", expert && "EXPERT-GRADed", !agentic && !expert && "BATCH"].filter(Boolean).join(" + ") || "BATCH");
+  console.log("  Mode:", [agentic && "AGENTIC", expert && "EXPERT-GRADed", calibrate && "CALIBRATED", !agentic && !expert && !calibrate && "BATCH"].filter(Boolean).join(" + ") || "BATCH");
 
   // one call composes every layer
   const verdict = await senate(c, {

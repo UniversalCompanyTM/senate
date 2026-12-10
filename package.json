@@ -9,9 +9,11 @@
     "demo:offline": "node src/main.js --offline",
     "mock-llm": "node src/mockllm.js",
     "demo:live": "node src/mockllm.js & node src/main.js --live-mock",
+    "demo:all": "node src/main.js --offline --all",
     "expert": "node src/expert.js --demo",
     "expert:all": "node src/expert.js --demo; node src/crossdomain.js",
     "domains": "node src/crossdomain.js",
+    "calibrate": "node src/main.js --offline --calibrate",
     "test": "node src/test.js"
   },
   "engines": { "node": ">=20" }
