@@ -16,6 +16,7 @@ export async function main() {
   const offline = process.argv.includes("--offline");
   const agentic = process.argv.includes("--agentic");
   const expert = process.argv.includes("--expert");
+  const calibrate = process.argv.includes("--calibrate");
   const c = buildCase();
   const question =
     "What is the root cause of the temperature excursion on reactor block B, and can the early supply-side pressure dip explain it?";
@@ -29,6 +30,7 @@ export async function main() {
     rounds: 2,
     agentic,
     expert,
+    calibrate,
     counterfactual: true,
     question,
   });
@@ -39,6 +41,10 @@ export async function main() {
 
   if (verdict.agentTrace) console.log(renderAgenticTrace(verdict.agentTrace));
   if (verdict.expertReport) console.log(renderExpert(verdict.expertReport));
+  if (verdict.calibration) {
+    const { renderCalibration } = await import("./calibration.js");
+    console.log(renderCalibration(verdict.calibration));
+  }
 
   // machine-readable dump for inspection
   const outDir = path.join(here, "..", "out");

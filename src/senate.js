@@ -23,6 +23,7 @@ import { expertRead as _expertRead } from "./expertEngine.js";
  * @property {boolean} [agentic=false]  — run the research loop before the committee
  * @property {number} [budget=4]        — agentic loop budget
  * @property {boolean} [expert=false]   — grade the verdict with the expert layer
+ * @property {boolean} [calibrate=false] — run a calibration study over a case panel
  * @property {string} [domain]          — force a domain for the expert layer
  * @property {boolean} [counterfactual=true] — run the counterfactual suite
  */
@@ -70,6 +71,12 @@ export async function run(c, opts = {}) {
     if (expertReport.confidence != null) {
       verdict.calibratedConfidence = +(Math.min(verdict.calibratedConfidence, expertReport.confidence) * 100).toFixed(1) / 100;
     }
+  }
+
+  // 5. optional calibration study (measure, don't just assert, the confidence)
+  if (opts.calibrate) {
+    const { calibrate } = await import("./calibration.js");
+    verdict.calibration = calibrate();
   }
 
   verdict.observations = observations;
