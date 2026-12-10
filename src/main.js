@@ -1,15 +1,10 @@
 // Senate — entrypoint.
-// Wire: build case -> perceive -> deliberate -> counterfactual suite -> report.
-// With --agentic: the committee becomes a research agent that plans and executes
-// its own evidence-gathering experiments before convening.
+// Uses the single public API (Senate.run) that composes every layer:
+// perceive -> committee -> agentic (optional) -> counterfactual -> expert.
 
+import { run as senate } from "./senate.js";
 import { buildCase } from "./demo/case.js";
-import { perceive } from "./perception/channels.js";
-import { deliberate } from "./protocol/deliberate.js";
-import { counterfactualSuite } from "./protocol/counterfactual.js";
-import { agenticDiagnose } from "./protocol/agentic.js";
 import { renderReport } from "./demo/render.js";
-import { runAll as crossDomain } from "./demo/crossdomain.js";
 import { llmAvailable } from "./llm.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,37 +15,30 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export async function main() {
   const offline = process.argv.includes("--offline");
   const agentic = process.argv.includes("--agentic");
+  const expert = process.argv.includes("--expert");
   const c = buildCase();
-  const question = "What is the root cause of the temperature excursion on reactor block B, and can the early supply-side pressure dip explain it?";
+  const question =
+    "What is the root cause of the temperature excursion on reactor block B, and can the early supply-side pressure dip explain it?";
 
   console.log("SENATE :: convening committee on", c.label, "\n");
   console.log("  LLM agents:", llmAvailable() && !offline ? "ENABLED (live model)" : "OFFLINE (deterministic fallback)");
-  console.log("  Mode:", agentic ? "AGENTIC (research loop + committee)" : "BATCH (committee only)");
+  console.log("  Mode:", [agentic && "AGENTIC", expert && "EXPERT-GRADed", !agentic && !expert && "BATCH"].filter(Boolean).join(" + ") || "BATCH");
 
-  let observations, verdict;
-  if (agentic) {
-    verdict = await agenticDiagnose(question, c, { budget: 4, rounds: 2 });
-    observations = verdict._observations ?? [];
-  } else {
-    observations = perceive(c);
-    verdict = await deliberate(c, observations, { rounds: 2 });
-  }
+  // one call composes every layer
+  const verdict = await senate(c, {
+    rounds: 2,
+    agentic,
+    expert,
+    counterfactual: true,
+    question,
+  });
 
-  // attach the deterministic counterfactual suite to the verdict
-  const suite = counterfactualSuite(c);
-  verdict.counterfactuals = {
-    ...verdict.counterfactuals,
-    _simulated: suite.map(s => `${s.label}: decision=${s.decision}, confidence ${s.delta >= 0 ? "+" : ""}${s.delta}%`),
-  };
-
+  const observations = verdict.observations ?? [];
   const report = renderReport(c, observations, verdict, agentic);
   console.log(report);
 
-  if (agentic) console.log(renderAgenticTrace(verdict.agentTrace));
-
-  // cross-domain self-audit showcase — the "AI is bad at realism / simulation" layer
-  const xd = crossDomain();
-  console.log(renderCrossDomain(xd));
+  if (verdict.agentTrace) console.log(renderAgenticTrace(verdict.agentTrace));
+  if (verdict.expertReport) console.log(renderExpert(verdict.expertReport));
 
   // machine-readable dump for inspection
   const outDir = path.join(here, "..", "out");
@@ -77,13 +65,11 @@ function renderAgenticTrace(trace) {
   return L.join("\n");
 }
 
-function renderCrossDomain(xd) {
-  const L = ["▌ CROSS-DOMAIN SELF-AUDIT (answering 'AI is bad at realism / simulation')", "-".repeat(72)];
-  for (const [domain, a] of Object.entries(xd)) {
-    L.push(`  ${domain.toUpperCase()} :: ${a.claim}`);
-    L.push(`    [${a.passed ? "PASS" : "FAIL"}] conf ${a.confidence}`);
-    for (const f of a.findings) L.push(`      • ${f}`);
-  }
+function renderExpert(er) {
+  const L = ["▌ EXPERT GRADE (the verdict read through the domain's own laws)", "-".repeat(72)];
+  L.push(`  domain ${er.domain}: ${er.report}`);
+  if (er.sensitivities) for (const s of er.sensitivities) L.push("  " + s.trim());
+  L.push(`  expert confidence: ${er.confidence}`);
   L.push("-".repeat(72));
   return L.join("\n");
 }

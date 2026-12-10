@@ -35,8 +35,8 @@
  */
 
 const PKA = [0.9, 1.6, 2.0, 2.67, 6.16, 10.26];
-const LOG_KF_ZN_EDTA = 16.5;     // textbook infinite-dilution formation constant
-const LOG_KF_MG_EDTA = 8.8;     // Mg-EDTA is much weaker than Zn-EDTA
+const LOG_KF_ZN_EDTA = 16.0;     // textbook infinite-dilution formation constant (log K_f ≈ 16.0)
+const LOG_KF_MG_EDTA = 8.8;      // Mg-EDTA is much weaker than Zn-EDTA
 
 /**
  * Fraction of EDTA in the free Y4- form at a given pH.

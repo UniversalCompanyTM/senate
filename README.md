@@ -15,6 +15,26 @@ rounds**, and produces a decision with:
   were perturbed,
 - a fully **auditable deliberation transcript**.
 
+## The public API
+
+One call composes every layer in the order that makes the result trustworthy:
+
+```js
+import { run } from "./src/senate.js";
+import { buildCase } from "./src/demo/case.js";
+
+const verdict = await run(buildCase(), {
+  rounds: 2,          // committee critique rounds
+  agentic: true,      // the research loop: agent plans & runs its own experiments
+  expert: true,       // grade the verdict through the domain's own laws
+  counterfactual: true,
+});
+// verdict → decision, calibratedConfidence, provenance, counterfactuals,
+//          transcript, audits, agentTrace, expertReport, observations
+```
+
+`run` is the single entry point; the layers below are the parts it composes.
+
 ## Architecture
 
 ```

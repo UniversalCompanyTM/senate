@@ -11,7 +11,8 @@
     "demo:live": "node src/mockllm.js & node src/main.js --live-mock",
     "expert": "node src/expert.js --demo",
     "expert:all": "node src/expert.js --demo; node src/crossdomain.js",
-    "domains": "node src/crossdomain.js"
+    "domains": "node src/crossdomain.js",
+    "test": "node src/test.js"
   },
   "engines": { "node": ">=20" }
 }
